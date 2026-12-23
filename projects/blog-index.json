@@ -1,0 +1,22 @@
+{
+  "project": "blog-index",
+  "goal": "An index page for a blog: a slug, a reading time and an excerpt for every post",
+  "tasks": [
+    { "id": "A", "tool": "slugify", "description": "Turn a post title into a URL slug", "examples": [
+      { "input": "Ten Tips: Part 2", "expect": "ten-tips-part-2" },
+      { "input": "Hello, World!", "expect": "hello-world" }
+    ] },
+    { "id": "B", "tool": "wordCount", "description": "Count the words in a post", "examples": [
+      { "input": "a quick note", "expect": 3 },
+      { "input": "", "expect": 0 }
+    ] },
+    { "id": "C", "tool": "readingTime", "description": "Minutes to read a post at 200 words a minute, rounded up, never less than one", "deps": ["B"], "examples": [
+      { "input": "word", "expect": 1 },
+      { "input": "a b c", "expect": 1 }
+    ] },
+    { "id": "D", "tool": "excerpt", "description": "The first 20 characters of a post, cut back to a whole word, with an ellipsis when cut", "examples": [
+      { "input": "short", "expect": "short" },
+      { "input": "The quick brown fox jumps over", "expect": "The quick brown fox…" }
+    ] }
+  ]
+}

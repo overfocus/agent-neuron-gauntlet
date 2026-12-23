@@ -1,0 +1,22 @@
+{
+  "version": 0,
+  "name": "attend",
+  "description": "The Attention Gauntlet, run around every inference. focus keeps the full history in the archive and asks for what is needed now; lexical (SQLite FTS5) and semantic search the library side by side; zvmem joins the two rankings into a small working context (the goal, the next objective, a few snippets); llm reasons over that and nothing else. Sealed: whoever calls it sees one call and one reply.",
+  "entry": "focus",
+  "exit": "llm",
+  "budget": { "inferences": 1 },
+  "neurons": [
+    { "id": "focus", "description": "Archives the whole state (an attention artefact) and writes the query for the next objective.", "serve": ["node", "neuron.mjs", "focus"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "lexical", "description": "Keyword search of the library: SQLite FTS5, ranked by bm25.", "serve": ["node", "neuron.mjs", "lexical"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "cost": { "inferences": 0 }, "may": { "read": [".", "../library"] } },
+    { "id": "semantic", "description": "Meaning search of the library. A stand-in for embeddings and a vector store: hashed trigrams and cosine similarity.", "serve": ["node", "neuron.mjs", "semantic"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "cost": { "inferences": 0 }, "may": { "read": [".", "../library"] } },
+    { "id": "zvmem", "description": "The comparison adapter: waits for both searches (threshold 2), fuses the rankings and builds the working context.", "serve": ["node", "neuron.mjs", "zvmem"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "threshold": 2, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"] } },
+    { "id": "llm", "description": "One inference by an interchangeable reasoning engine: the stand-in, or Claude with GAUNTLET_LLM=claude. It sees only the working context.", "serve": ["node", "neuron.mjs", "llm"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM", "GAUNTLET_MODEL", "HOME", "USER", "TMPDIR", "ANTHROPIC_API_KEY"], "timeout": 300000, "cost": { "inferences": 1 }, "may": { "connect": ["api.anthropic.com:443"], "read": [".", "../library"] } }
+  ],
+  "links": [
+    { "from": "focus", "to": "lexical", "label": "query" },
+    { "from": "focus", "to": "semantic", "label": "query" },
+    { "from": "lexical", "to": "zvmem", "label": "ranked" },
+    { "from": "semantic", "to": "zvmem", "label": "ranked" },
+    { "from": "zvmem", "to": "llm", "label": "working context" }
+  ]
+}

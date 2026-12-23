@@ -1,0 +1,20 @@
+{
+  "project": "text-kit",
+  "goal": "A small kit of text tools for a writing app",
+  "tasks": [
+    { "id": "A", "tool": "slugify", "description": "Turn a title into a URL slug: lower case, words joined by hyphens, no punctuation", "examples": [
+      { "input": "Hello World", "expect": "hello-world" },
+      { "input": "Hello, World!", "expect": "hello-world" },
+      { "input": "  Rust & Go  ", "expect": "rust-go" }
+    ] },
+    { "id": "B", "tool": "wordCount", "description": "Count the words in a text", "examples": [
+      { "input": "one two  three", "expect": 3 },
+      { "input": "", "expect": 0 },
+      { "input": "  a  ", "expect": 1 }
+    ] },
+    { "id": "C", "tool": "titleCase", "description": "Title-case a heading, keeping short joining words lower case after the first word", "deps": ["A"], "examples": [
+      { "input": "the art of war", "expect": "The Art of War" },
+      { "input": "a tale of two cities", "expect": "A Tale of Two Cities" }
+    ] }
+  ]
+}

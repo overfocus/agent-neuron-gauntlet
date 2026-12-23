@@ -1,0 +1,32 @@
+{
+  "version": 0,
+  "name": "gauntlet",
+  "description": "The Project Gauntlet, with the kernel and the task and attention gauntlets nested inside it. A goal comes in at `goal`; kernel fixes the goal, its tasks and the quality bar and seals them with a hash every gate checks; plan orders the tasks (an inference); dispatch hands out each task whose dependencies are done; each task runs sealed in the task gauntlet; transition keeps a project artefact after every task and sends a failure to the operator, whose choice (retry, skip, stop) goes back to dispatch; assess judges the outcome against the bar; learn promotes what the project validated to the shared library. The budget bounds every goal's inferences and tool runs; timeouts bound time; maxHops bounds steps.",
+  "budget": { "inferences": 40, "toolRuns": 60 },
+  "neurons": [
+    { "id": "goal", "description": "Where a goal comes in: { project, goal, tasks: [{ id, tool, description, examples, deps? }], maxAttempts? }.", "source": true },
+    { "id": "kernel", "description": "Fixes the goal, the tasks and the quality bar, and seals them with a hash. Nothing after it can change them.", "serve": ["node", "neuron.mjs", "kernel"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "plan", "description": "Orders the tasks, dependencies first: one inference through the attention gauntlet.", "network": "attend.network.json", "effect": true, "timeout": 600000, "cost": { "inferences": 1 }, "may": { "connect": ["api.anthropic.com:443"], "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "dispatch", "description": "Keeps the project's state and hands out every task whose dependencies are done, one signal each (each); when none is left running, hands the project to assess.", "serve": ["node", "neuron.mjs", "dispatch"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "each": true, "maxHops": 400, "cost": { "inferences": 0 }, "may": { "read": ["."] } },
+    { "id": "task", "description": "One task, sealed: the task gauntlet.", "network": "task.network.json", "effect": true, "timeout": 1800000, "maxHops": 400, "cost": { "inferences": 3, "toolRuns": 4 }, "may": { "connect": ["api.anthropic.com:443"], "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "transition", "description": "Runs after every task transition: keeps a project artefact, checks the kernel, and sends a failed task to the operator.", "serve": ["node", "neuron.mjs", "transition"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "maxHops": 400, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "ask-operator", "description": "A person decides what happens to a failed task: retry it, skip it, or stop the project.", "human": true, "timeout": 86400000, "maxHops": 400, "cost": { "inferences": 0 } },
+    { "id": "gate-operator", "description": "Joins the failed task with the operator's choice and hands it back to dispatch.", "serve": ["node", "neuron.mjs", "gate-operator"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "threshold": 2, "within": 86400000, "maxHops": 400, "cost": { "inferences": 0 }, "may": { "read": ["."] } },
+    { "id": "assess", "description": "Judges the overall outcome against the bar the kernel fixed, and keeps the plan as a strategy when it worked.", "serve": ["node", "neuron.mjs", "assess"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "maxHops": 400, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "learn", "description": "Promotes what the project validated (tools that pass their tests, lessons, the strategy) from project scope to shared. A leaf: its answer is the run's result.", "serve": ["node", "neuron.mjs", "learn"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "maxHops": 400, "cost": { "inferences": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } }
+  ],
+  "links": [
+    { "from": "goal", "to": "kernel" },
+    { "from": "kernel", "to": "plan", "label": "sealed goal" },
+    { "from": "plan", "to": "dispatch", "label": "order" },
+    { "from": "dispatch", "to": "task", "label": "a ready task" },
+    { "from": "dispatch", "to": "assess", "label": "all settled" },
+    { "from": "task", "to": "transition", "label": "task result" },
+    { "from": "transition", "to": "dispatch", "label": "done" },
+    { "from": "transition", "to": "ask-operator", "label": "failed" },
+    { "from": "transition", "to": "gate-operator", "label": "held" },
+    { "from": "ask-operator", "to": "gate-operator", "label": "choice" },
+    { "from": "gate-operator", "to": "dispatch", "label": "resume" },
+    { "from": "assess", "to": "learn", "label": "outcome" }
+  ]
+}

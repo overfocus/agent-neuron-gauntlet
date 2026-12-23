@@ -1,0 +1,9 @@
+{
+  "project": "needs-operator",
+  "goal": "Two tools, one of which the stand-in model cannot write, so the operator is asked",
+  "tasks": [
+    { "id": "A", "tool": "wordCount", "description": "Count the words in a text", "examples": [{ "input": "one two", "expect": 2 }] },
+    { "id": "B", "tool": "rot13", "description": "Rotate letters by 13 places", "examples": [{ "input": "abc", "expect": "nop" }] },
+    { "id": "C", "tool": "slugify", "description": "Turn a title into a URL slug", "deps": ["B"], "examples": [{ "input": "Hello World", "expect": "hello-world" }] }
+  ]
+}

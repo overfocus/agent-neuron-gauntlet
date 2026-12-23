@@ -1,0 +1,17 @@
+{
+  "name": "agent-neuron-gauntlet",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An attention-first agent architecture (three nested gauntlets, a kernel, quality gates and a persistent intelligence library) as agent-neuron network files.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "node --test --test-concurrency=1 test/*.test.mjs",
+    "gauntlet": "node bin/gauntlet.mjs run",
+    "compare": "node bin/gauntlet.mjs compare",
+    "pin": "node bin/gauntlet.mjs pin"
+  }
+}

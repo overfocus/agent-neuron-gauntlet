@@ -1,0 +1,25 @@
+{
+  "version": 0,
+  "name": "task",
+  "description": "The Task Gauntlet: Reason, Execute, Verify, Improve, for one task. search reuses a tested tool from the library by id when one fits; otherwise reason drafts one (an inference, through the attention gauntlet), execute runs it against the task's examples, and verify, the quality gate, passes it, sends it to improve (another inference) or closes it as failed when the attempts the kernel allows are spent. close registers what passed and keeps the evidence and the lesson. Sealed: the project sees one call and one reply.",
+  "entry": "search",
+  "exit": "close",
+  "budget": { "inferences": 3, "toolRuns": 4 },
+  "neurons": [
+    { "id": "search", "description": "Search before creating: the newest library tool of the task's name that passes its own tests and the task's examples is reused by id.", "serve": ["node", "neuron.mjs", "search"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "maxHops": 40, "cost": { "toolRuns": 1 }, "may": { "read": [".", "../library"] } },
+    { "id": "reason", "description": "Drafts the tool: one inference through the attention gauntlet.", "network": "attend.network.json", "effect": true, "timeout": 600000, "maxHops": 40, "cost": { "inferences": 1 }, "may": { "connect": ["api.anthropic.com:443"], "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "execute", "description": "Runs the draft against the task's examples, as a versioned candidate tool.", "serve": ["node", "neuron.mjs", "execute"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "maxHops": 40, "cost": { "toolRuns": 1 }, "may": { "read": [".", "../library"] } },
+    { "id": "verify", "description": "The quality gate: the kernel unchanged, every example passing (criteria), attempts left (budget), and what was observed. Pass, repair, or close as failed.", "serve": ["node", "neuron.mjs", "verify"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "maxHops": 40, "cost": { "inferences": 0 }, "may": { "read": ["."] } },
+    { "id": "improve", "description": "Repairs the draft from the gate's observation: one inference through the attention gauntlet.", "network": "attend.network.json", "effect": true, "timeout": 600000, "maxHops": 40, "cost": { "inferences": 1 }, "may": { "connect": ["api.anthropic.com:443"], "read": [".", "../library"], "write": ["../library"] } },
+    { "id": "close", "description": "Registers a tool that passed, keeps the task's evidence, and a lesson when a repair worked. Its reply is the task's.", "serve": ["node", "neuron.mjs", "close"], "env": ["GAUNTLET_LIBRARY", "GAUNTLET_LLM"], "effect": true, "maxHops": 40, "cost": { "toolRuns": 0 }, "may": { "read": [".", "../library"], "write": ["../library"] } }
+  ],
+  "links": [
+    { "from": "search", "to": "close", "label": "reuse by id" },
+    { "from": "search", "to": "reason", "label": "nothing fits" },
+    { "from": "reason", "to": "execute", "label": "draft" },
+    { "from": "execute", "to": "verify", "label": "test result" },
+    { "from": "verify", "to": "close", "label": "pass, or out of attempts" },
+    { "from": "verify", "to": "improve", "label": "repair" },
+    { "from": "improve", "to": "execute", "label": "draft" }
+  ]
+}
